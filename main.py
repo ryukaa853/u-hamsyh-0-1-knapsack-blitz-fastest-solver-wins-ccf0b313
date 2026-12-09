@@ -21,6 +21,21 @@ Per case the solver picks the cheapest exact method the case admits:
                                 above holds, so this is unreachable
                                 on conforming inputs)
 
+Method selection is by estimated work, not by bound order.  With n
+usable items, capacity W and total value V, the capacity DP costs
+about n*W list-comprehension steps and the value DP about n*V, while
+meet in the middle costs about 2**(n/2) subset steps plus a sort, so
+the solver compares those three numbers and runs the cheapest.  A
+case whose usable items all fit is answered by summation before any
+DP is considered, which is what makes the 15,000-item batches cheap.
+The two DPs are written as slice assignments driven by a single list
+comprehension per item (dp[w:] = [max(dp[c], dp[c-w]+v) ...]) rather
+than textbook index loops, because on CPython that form runs several
+times faster, and speed is the score once correctness is settled.
+Meet in the middle enumerates each half's subsets, prunes each half
+to its Pareto frontier (sorted by weight, strictly increasing value),
+then binary-searches the other half for the best complement.
+
 Only usable items (weight <= W, value > 0) are considered.  No item is
 ever dropped as "dominated": dropping an item that another item
 dominates is unsound for 0/1 knapsack (an optimal solution can take
